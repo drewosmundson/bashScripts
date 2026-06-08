@@ -1,88 +1,108 @@
 #!/bin/bash
 
+SHELL_RC="$HOME/.bashrc"  # Change to ~/.zshrc if using zsh
 
-
-help() { 
-    echo "Usage: $./exeToPATH (Options) (/path/to/exe)"
-
-    echo "./exeToPATH"
-    echo "  The name of this script. Ensure that it has the correct permissions so that it is able to execute. "
-    echo "  If $./exeToPath fails to execute then use the chmod command. "
-    echo "  $chmod +x ./exeToPath "
-
+help() {
+    echo "Usage: ./exeToPATH [option] /path/to/exe"
+    echo ""
     echo "Options:"
-    echo "  help //lists the set of commands and their uses."
-
-    echo "  -c, -check //checks if the executable is already in the PATH. This is also the default option if no arg is given."
-
-    echo "  -i, -install //adds the path to the specified executable to the PATH variable. If none specified promt user"
-
-    echo "  -u, -uninstall //unistalls the script if no executable specified prompt the user"
-
-    echo "/path/to/exe:"
-    echo "  The executable exe to be added to the PATH"
+    echo "  help              List commands and their uses"
+    echo "  -c, -check        Check if the executable is already in PATH"
+    echo "  -i, -install      Add the executable's directory to PATH"
+    echo "  -u, -uninstall    Remove the executable's directory from PATH"
 }
-check() { 
-  if [ type -P $exe ]; then 
-    return true
-  else
-    return false
-  fi
+
+check() {
+    command -v "$1" &>/dev/null
+    return $?
 }
 
 install() {
-  if [ check $exe -eq true ]; then
-    uninstall $exe
-  fi
+    local exe="$1"
+    local exe_name
+    exe_name=$(basename "$exe")
+    local exe_dir
+    exe_dir=$(dirname "$(realpath "$exe")")
+
+    if check "$exe_name"; then
+        echo "'$exe_name' is already in PATH."
+        return 0
+    fi
+
+    echo "Adding '$exe_dir' to PATH in $SHELL_RC..."
+    echo "" >> "$SHELL_RC"
+    echo "# Added by exeToPATH for $exe_name" >> "$SHELL_RC"
+    echo "export PATH=\"$exe_dir:\$PATH\"" >> "$SHELL_RC"
+    export PATH="$exe_dir:$PATH"
+    echo "Done. Run 'source $SHELL_RC' or open a new terminal for permanent effect."
 }
 
 uninstall() {
-  if [ check $exe -eq false ]; then
-    return true;
-  fi
-}
+    local exe="$1"
+    local exe_name
+    exe_name=$(basename "$exe")
+    local exe_dir
+    exe_dir=$(dirname "$(realpath "$exe")")
 
-
-main(){
-  #check for parameters if none then promt for exe path and list the help command
-  if [ "$#" -lt 1 ]; then 
-    echo "Enter the path to the executable you would like to install in your PATH"
-    echo "Usage: $./exeToPATH path/to/your/exe -options"
-    echo "For a list of commands type $./exeToPATH help"
-    exit 0
-  fi
-  
-  if [ $1 -eq "help" ] || [ $2 -eq "help" ]; then
-    help
-  fi
-
-  if [ -x $1 ]; then
-    exe=$1
-  else 
-    echo "Specified exe is not an executable."F
-    echo "Make sure your exe has the right permissions and has no complation errors"
-    exit 1
-  fi
-
-
-  if [ $2 -eq "-c"] || [ $2 -eq "-check"]; then
-    if [ check $exe -eq true ]; then
-      echo "This executable is in  PATH"
-    else
-      echo "this executable is not in PATH"
+    if ! check "$exe_name"; then
+        echo "'$exe_name' is not in PATH. Nothing to uninstall."
+        return 0
     fi
 
-  elif [ $2 -eq "-i"] || [ $2 -eq "-install"]; then
-    install $exe
-
-  elif [ $2 -eq "-u"] || [ $2 -eq "-uninstall"]; then
-    uninstall $exe
-
-  fi
-    
+    echo "Removing '$exe_dir' from PATH in $SHELL_RC..."
+    sed -i "/# Added by exeToPATH for $exe_name/d" "$SHELL_RC"
+    sed -i "/export PATH=\"$exe_dir:\$PATH\"/d" "$SHELL_RC"
+    echo "Done. Run 'source $SHELL_RC' or open a new terminal for permanent effect."
 }
 
+main() {
+    if [ "$#" -lt 1 ]; then
+        echo "Enter the path to the executable you would like to install in your PATH"
+        echo "Usage: ./exeToPATH /path/to/your/exe [option]"
+        echo "For a list of commands type: ./exeToPATH help"
+        exit 0
+    fi
 
-main
+    if [ "$1" = "help" ]; then
+        help
+        exit 0
+    fi
+
+    if [ ! -f "$1" ]; then
+        echo "Error: '$1' not found."
+        exit 1
+    fi
+
+    if [ ! -x "$1" ]; then
+        echo "'$1' is not executable. Run: chmod +x $1"
+        exit 1
+    fi
+
+    local exe="$1"
+    local option="${2:--c}"  # default to -check
+
+    case "$option" in
+        -c|-check)
+            if check "$(basename "$exe")"; then
+                echo "'$(basename "$exe")' is in PATH."
+            else
+                echo "'$(basename "$exe")' is NOT in PATH."
+            fi
+            ;;
+        -i|-install)
+            install "$exe"
+            ;;
+        -u|-uninstall)
+            uninstall "$exe"
+            ;;
+        *)
+            echo "Unknown option: $option"
+            help
+            exit 1
+            ;;
+    esac
+}
+
+main "$@"
 echo "Script exiting normally"
 exit 0

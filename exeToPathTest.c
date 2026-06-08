@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 int main(int argc, char** argv) {
-  println("Hello World");
+  printf("Hello World");
   if(argv[1]){
 
   }

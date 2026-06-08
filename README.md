@@ -7,7 +7,7 @@ My original use case for this is to allow me to create a Git clone. I needed to 
 program to my PATH so it can be accessible anywhere and can execute $gitClone -options in 
 any directory requires version control.
 
-$./exeToPATH (Options) (/path/to/file) 
+$./gotInstaller (-options)
 
 ./exeToPATH
   The name of this script. Ensure that it has the correct permissions so that it is able to execute.
@@ -23,7 +23,6 @@ Options:
 
   -u, -uninstall //unistalls the script if no executable specified, prompts the user
   
-/path/to/file:
-  The executable file to be added to the PATH
+
 
 
